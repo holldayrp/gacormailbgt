@@ -97,7 +97,7 @@ def init_db():
         ('required_group_link', ''),
         ('slot_expiry_days', '0'),
         ('bonus_slots_per_topup', str(BONUS_SLOTS_PER_TOPUP)),
-        ('seeded_default_domains', '0'),  # 🔧 FIX: Tambah penanda untuk seed domain
+        ('seeded_default_domains', '0'),
     ]:
         c.execute("INSERT OR IGNORE INTO bot_stats (key,value) VALUES (?,?)", (k, v))
     c.execute('''CREATE TABLE IF NOT EXISTS slot_batches (
@@ -148,7 +148,6 @@ def init_db():
         except:
             pass
     
-    # 🔧 FIX: Perbaiki existing DB yang bonus_slots_per_topup masih '0'
     try:
         r = conn.execute("SELECT value FROM bot_stats WHERE key='bonus_slots_per_topup'").fetchone()
         if r and r[0] == '0' and BONUS_SLOTS_PER_TOPUP > 0:
@@ -161,8 +160,6 @@ def init_db():
     except:
         pass
     
-    # ── MIGRASI: Seed domain hardcoded ke database (HANYA SEKALI) ──
-    # 🔧 FIX: Cek flag seeded_default_domains agar tidak insert ulang saat restart
     seeded = conn.execute("SELECT value FROM bot_stats WHERE key='seeded_default_domains'").fetchone()
     if seeded and seeded[0] == '0':
         INITIAL_DOMAINS = [
@@ -178,7 +175,6 @@ def init_db():
                 "INSERT OR IGNORE INTO domain_labels (domain, label) VALUES (?, ?)",
                 (d, f"@{d}")
             )
-        # Update flag agar tidak di-seed lagi di masa depan
         conn.execute("UPDATE bot_stats SET value='1' WHERE key='seeded_default_domains'")
         conn.commit()
         print("✅ Default domains seeded to database.")
